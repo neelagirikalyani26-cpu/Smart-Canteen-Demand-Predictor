@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CanteenIQ Pro — Smart Demand Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#060810; --surface:#0d1117; --surface2:#131a22; --surface3:#1a2330;
+  --border:#1e2d3d; --border2:#243444;
+  --accent:#00f5c4; --accent-dim:rgba(0,245,196,0.12); --accent-glow:rgba(0,245,196,0.35);
+  --orange:#ff7a3d; --orange-dim:rgba(255,122,61,0.12);
+  --blue:#38b6ff; --blue-dim:rgba(56,182,255,0.12);
+  --purple:#b06aff; --purple-dim:rgba(176,106,255,0.1);
+  --red:#ff4d6a;
+  --text:#dce9f5; --muted:#4d6880; --muted2:#2d3f50;
+  --radius:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;overflow-x:hidden;cursor:none;}
+
+/* ═══ CURSOR ═══ */
+#cur{width:8px;height:8px;background:var(--accent);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .15s,height .15s;mix-blend-mode:screen;}
+#cur2{width:32px;height:32px;border:1px solid rgba(0,245,196,0.4);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .12s ease-out;}
+body:has(a:hover,button:hover) #cur{width:20px;height:20px;}
+
+/* ═══ CANVAS BG ═══ */
+#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0.5;}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;justify-content:space-between;padding:1.2rem 2.5rem;background:rgba(6,8,16,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:-.03em;display:flex;align-items:center;gap:.6rem;}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#000;font-weight:700;}
+.logo span{color:var(--accent);}
+.nav-center{display:flex;gap:.3rem;}
+.nav-btn{background:transparent;border:none;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;padding:.45rem .9rem;border-radius:3px;cursor:pointer;transition:all .2s;}
+.nav-btn:hover,.nav-btn.active{background:var(--accent-dim);color:var(--accent);}
+.nav-right{display:flex;align-items:center;gap:1rem;}
+.live-indicator{display:flex;align-items:center;gap:.4rem;font-size:.65rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;}
+.live-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:livePulse 1.5s infinite;}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 0 var(--accent-glow);}50%{box-shadow:0 0 0 5px transparent;}}
+.nav-cta{background:var(--accent);color:#000;border:none;padding:.48rem 1.2rem;border-radius:3px;font-family:'DM Mono',monospace;font-size:.72rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:opacity .2s;}
+.nav-cta:hover{opacity:.8;}
+
+/* ═══ PAGE SECTIONS ═══ */
+.page{position:relative;z-index:1;}
+
+/* ═══ HERO ═══ */
+.hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:8rem 2.5rem 4rem;gap:3rem;position:relative;}
+.hero-label{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(0,245,196,0.2);background:var(--accent-dim);padding:.3rem .8rem;border-radius:2px;font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:1.8rem;opacity:0;animation:slideUp .6s .2s forwards;}
+h1{font-family:'Syne',sans-serif;font-size:clamp(2.8rem,5vw,4.8rem);font-weight:800;line-height:.93;letter-spacing:-.04em;margin-bottom:1.4rem;opacity:0;animation:slideUp .7s .35s forwards;}
+h1 .italic{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:var(--accent);}
+.hero-sub{color:var(--muted);font-size:.88rem;line-height:1.85;max-width:440px;margin-bottom:2.2rem;opacity:0;animation:slideUp .7s .5s forwards;}
+.hero-btns{display:flex;gap:.8rem;opacity:0;animation:slideUp .7s .65s forwards;}
+.btn-p{background:var(--accent);color:#000;border:none;padding:.8rem 1.8rem;border-radius:3px;font-family:'DM Mono',monospace;font-size:.8rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:transform .2s,box-shadow .2s;}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 28px var(--accent-glow);}
+.btn-s{background:transparent;color:var(--text);border:1px solid var(--border2);padding:.8rem 1.8rem;border-radius:3px;font-family:'DM Mono',monospace;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-s:hover{border-color:var(--accent);color:var(--accent);}
+.hero-kpis{display:flex;gap:2.5rem;margin-top:3rem;padding-top:2rem;border-top:1px solid var(--border);opacity:0;animation:slideUp .7s .8s forwards;}
+.kpi-v{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--accent);line-height:1;}
+.kpi-l{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:.25rem;}
+
+/* ═══ GOOGLE LOGIN SCREEN ═══ */
+#loginScreen{position:fixed;inset:0;background:var(--bg);z-index:8500;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+#loginScreen.gone{opacity:0;pointer-events:none;transition:opacity .6s;}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:3rem 2.5rem;width:420px;max-width:90vw;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 60px rgba(0,245,196,.04);position:relative;overflow:hidden;}
+.login-card::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:200px;height:200px;background:radial-gradient(circle,rgba(0,245,196,.12) 0%,transparent 70%);pointer-events:none;}
+.login-logo-wrap{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-bottom:2rem;}
+.login-logo-icon{width:36px;height:36px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#000;font-weight:800;}
+.login-logo-text{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;letter-spacing:-.03em;}
+.login-logo-text span{color:var(--accent);}
+.login-h{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;letter-spacing:-.03em;margin-bottom:.5rem;}
+.login-sub{color:var(--muted);font-size:.82rem;line-height:1.7;margin-bottom:2rem;}
+.google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.75rem;background:#fff;border:none;border-radius:8px;padding:.9rem 1.5rem;font-family:'DM Mono',monospace;font-size:.85rem;font-weight:500;color:#3c4043;cursor:pointer;transition:box-shadow .2s,transform .2s;margin-bottom:.85rem;}
+.google-btn:hover{box-shadow:0 4px 20px rgba(0,0,0,.25);transform:translateY(-1px);}
+.google-icon{width:20px;height:20px;flex-shrink:0;}
+.login-divider{display:flex;align-items:center;gap:.8rem;margin:.5rem 0 1rem;color:var(--muted);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.guest-btn{width:100%;background:transparent;border:1px solid var(--border);border-radius:8px;padding:.85rem;font-family:'DM Mono',monospace;font-size:.8rem;color:var(--muted);cursor:pointer;transition:all .2s;}
+.guest-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.login-features{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1.5rem;}
+.lf-item{display:flex;align-items:center;gap:.4rem;font-size:.68rem;color:var(--muted);}
+.lf-dot{width:5px;height:5px;background:var(--accent);border-radius:50%;flex-shrink:0;}
+.login-bg-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+
+/* Hero terminal — REDESIGNED */
+.terminal{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 80px rgba(0,245,196,.06);opacity:0;animation:slideLeft .9s .5s forwards;position:relative;}
+.term-bar{background:var(--surface2);padding:.8rem 1rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--border);}
+.term-dot{width:11px;height:11px;border-radius:50%;}
+.term-title{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-left:auto;margin-right:auto;}
+.term-body{padding:1.4rem;min-height:200px;}
+.term-line{display:flex;align-items:flex-start;gap:.5rem;margin-bottom:.55rem;font-size:.76rem;line-height:1.65;opacity:0;transform:translateY(4px);animation:termLine .25s forwards;}
+@keyframes termLine{to{opacity:1;transform:translateY(0);}}
+.term-prompt{color:var(--accent);flex-shrink:0;font-weight:500;}
+.term-prompt.sys{color:var(--blue);}
+.term-prompt.warn{color:var(--orange);}
+.term-text{color:var(--text);}
+.term-text.dim{color:var(--muted);}
+.term-text.hi{color:var(--blue);}
+.term-text.warn{color:var(--orange);}
+.term-text.ok{color:var(--accent);}
+.term-text.err{color:var(--red);}
+/* Progress bar inside terminal */
+.term-progress{margin:.2rem 0 .6rem 1.1rem;width:calc(100% - 1.1rem);}
+.tpb-label{font-size:.68rem;color:var(--muted);margin-bottom:.3rem;}
+.tpb-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.tpb-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--blue));border-radius:2px;width:0;transition:width .6s ease;}
+/* Stats row inside terminal */
+.term-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:.6rem 0 .4rem 0;}
+.ts-box{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:.5rem .6rem;text-align:center;}
+.ts-val{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:var(--accent);}
+.ts-lbl{font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:.15rem;}
+/* Prediction output card inside terminal */
+.term-pred-card{background:rgba(0,245,196,.05);border:1px solid rgba(0,245,196,.2);border-radius:6px;padding:.75rem 1rem;margin:.5rem 0;}
+.tpc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;}
+.tpc-label{font-size:.6rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;}
+.tpc-badge{font-size:.6rem;background:rgba(0,245,196,.15);color:var(--accent);padding:.15rem .45rem;border-radius:2px;}
+.tpc-num{font-family:'Syne',sans-serif;font-size:2.4rem;font-weight:800;color:var(--accent);line-height:1;}
+.tpc-sub{font-size:.68rem;color:var(--muted);margin-top:.2rem;}
+.tpc-tags{display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap;}
+.tpc-tag{font-size:.6rem;padding:.2rem .5rem;border-radius:2px;}
+.tpc-warn{background:rgba(255,122,61,.12);color:var(--orange);border:1px solid rgba(255,122,61,.2);}
+.tpc-ok{background:rgba(0,245,196,.1);color:var(--accent);border:1px solid rgba(0,245,196,.2);}
+.blink{animation:blink .9s step-end infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* Live metrics strip */
+.metrics-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-top:1.5rem;}
+.ms-box{background:var(--surface2);padding:1rem;text-align:center;}
+.ms-val{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;line-height:1;}
+.ms-lbl{font-size:.6rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:.25rem;}
+.green{color:var(--accent);} .orange{color:var(--orange);} .blue{color:var(--blue);} .purple{color:var(--purple);}
+
+/* ═══ SECTION ═══ */
+section{padding:5rem 2.5rem;position:relative;z-index:1;}
+.sec-tag{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:.7rem;}
+h2{font-family:'Syne',sans-serif;font-size:clamp(1.9rem,3.5vw,3rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-bottom:.9rem;}
+h2 .it{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:var(--accent);}
+.sec-desc{color:var(--muted);font-size:.85rem;line-height:1.85;max-width:520px;}
+
+/* ═══ REAL-TIME DASHBOARD ═══ */
+.rtd-bg{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.rtd-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;margin-top:3rem;}
+.chart-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+.chart-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;}
+.chart-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;}
+.chart-controls{display:flex;gap:.3rem;}
+.cc-btn{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;padding:.25rem .6rem;border-radius:2px;cursor:pointer;transition:all .2s;}
+.cc-btn.active,.cc-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+
+/* SVG Chart */
+#svgChart{width:100%;height:200px;overflow:visible;}
+.chart-line-actual{fill:none;stroke:var(--blue);stroke-width:2;filter:drop-shadow(0 0 4px rgba(56,182,255,.5));}
+.chart-line-pred{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5,3;filter:drop-shadow(0 0 4px var(--accent-glow));}
+.chart-area-actual{fill:url(#gradBlue);opacity:.15;}
+.chart-area-pred{fill:url(#gradGreen);opacity:.1;}
+.chart-dot{fill:var(--accent);stroke:var(--bg);stroke-width:2;r:4;transition:r .2s;}
+.chart-dot:hover{r:6;}
+.grid-line{stroke:var(--border);stroke-width:1;}
+.axis-label{fill:var(--muted);font-size:10px;font-family:'DM Mono',monospace;}
+.chart-tooltip{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:.4rem .7rem;position:absolute;pointer-events:none;font-size:.7rem;display:none;}
+
+/* Side cards */
+.side-cards{display:flex;flex-direction:column;gap:1rem;}
+.side-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;}
+.sc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;}
+.sc-label{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+.sc-badge{font-size:.6rem;padding:.15rem .4rem;border-radius:2px;letter-spacing:.07em;}
+.sc-num{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;line-height:1;}
+.sc-change{font-size:.72rem;margin-top:.25rem;}
+.sc-spark{height:40px;margin-top:.8rem;display:block;width:100%;}
+.spark-svg{width:100%;height:100%;}
+
+/* Food items table */
+.food-table{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);margin-top:1.5rem;overflow:hidden;}
+.ft-head{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.2fr;padding:.7rem 1.2rem;background:var(--surface2);border-bottom:1px solid var(--border);}
+.ft-hcell{font-size:.6rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;}
+.ft-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.2fr;padding:.85rem 1.2rem;border-bottom:1px solid var(--border);transition:background .2s;align-items:center;}
+.ft-row:last-child{border-bottom:none;}
+.ft-row:hover{background:var(--surface2);}
+.ft-cell{font-size:.78rem;}
+.item-icon{display:inline-flex;align-items:center;gap:.5rem;}
+.item-emoji{font-size:1rem;}
+.trend-pill{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .5rem;border-radius:2px;font-size:.65rem;}
+.trend-up{background:rgba(0,245,196,.1);color:var(--accent);}
+.trend-down{background:rgba(255,77,106,.1);color:var(--red);}
+.trend-flat{background:var(--border);color:var(--muted);}
+.mini-bar-wrap{display:flex;align-items:center;gap:.4rem;}
+.mini-bar-bg{flex:1;height:4px;background:var(--surface2);border-radius:2px;}
+.mini-bar-fill{height:100%;border-radius:2px;}
+
+/* ═══ PREDICTOR ═══ */
+.predictor-wrap{display:grid;grid-template-columns:400px 1fr;gap:1.5rem;margin-top:3rem;}
+.pred-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;position:sticky;top:5rem;height:fit-content;}
+.pf-title{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:1.2rem;display:flex;align-items:center;gap:.5rem;}
+.fl{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.35rem;}
+.fc{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:.6rem .85rem;color:var(--text);font-family:'DM Mono',monospace;font-size:.8rem;transition:border-color .2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234d6880' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .8rem center;}
+.fc:focus{outline:none;border-color:var(--accent);}
+.fg{margin-bottom:1rem;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.slider-wrap{margin-top:.4rem;}
+.range-val{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:.3rem;}
+input[type=range]{width:100%;-webkit-appearance:none;height:3px;background:var(--border);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;cursor:pointer;border:2px solid var(--bg);}
+.tags-flex{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;}
+.tag{padding:.25rem .65rem;border-radius:2px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.06em;cursor:pointer;transition:all .2s;}
+.tag.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.run-btn{width:100%;background:var(--accent);color:#000;border:none;border-radius:3px;padding:.85rem;font-family:'Syne',sans-serif;font-size:.92rem;font-weight:700;letter-spacing:.03em;cursor:pointer;margin-top:1.2rem;transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden;}
+.run-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);transform:translateX(-100%);transition:transform .5s;}
+.run-btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px var(--accent-glow);}
+.run-btn:hover::after{transform:translateX(100%);}
+
+/* Result panels */
+.pred-results{display:flex;flex-direction:column;gap:1rem;}
+.res-main{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+.res-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;}
+.res-title{font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700;}
+.conf-ring-wrap{position:relative;width:80px;height:80px;}
+.conf-ring-wrap svg{transform:rotate(-90deg);}
+.conf-circle-bg{fill:none;stroke:var(--surface2);stroke-width:6;}
+.conf-circle{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s ease;}
+.conf-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.conf-pct{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--accent);line-height:1;}
+.conf-sub{font-size:.52rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+
+.big-num-row{display:flex;align-items:flex-end;gap:.5rem;margin-bottom:.3rem;}
+.big-num{font-family:'Syne',sans-serif;font-size:5rem;font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--accent);}
+.big-unit{font-size:.8rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.8rem;}
+.big-item{font-family:'Playfair Display',serif;font-size:1.1rem;font-style:italic;color:var(--text);margin-bottom:1.5rem;}
+.range-display{display:flex;align-items:center;gap:.6rem;font-size:.75rem;color:var(--muted);margin-bottom:1.5rem;}
+.range-display .low{color:var(--orange);}
+.range-display .high{color:var(--accent);}
+
+/* Gauge bars */
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1.2rem;}
+.gauge-item{}
+.g-label{font-size:.6rem;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;margin-bottom:.3rem;}
+.g-bar-bg{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.g-bar{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.34,1.56,.64,1);}
+.g-val{font-size:.68rem;color:var(--text);margin-top:.2rem;}
+
+.ai-rec{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:4px;padding:1rem 1.2rem;}
+.air-lbl{font-size:.6rem;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem;}
+.air-text{font-size:.78rem;line-height:1.75;}
+
+/* Time breakdown */
+.res-time{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;}
+.rt-title{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;margin-bottom:1rem;}
+.timeline{display:flex;flex-direction:column;gap:.5rem;}
+.tl-row{display:flex;align-items:center;gap:.8rem;}
+.tl-time{font-size:.72rem;color:var(--muted);width:55px;text-align:right;flex-shrink:0;}
+.tl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.tl-bar-bg{flex:1;height:20px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.tl-bar-fill{height:100%;border-radius:2px;display:flex;align-items:center;padding-left:.4rem;font-size:.6rem;color:#000;font-weight:500;transition:width 1.4s ease;}
+.tl-count{font-size:.72rem;color:var(--muted);width:40px;text-align:right;flex-shrink:0;}
+
+/* Items breakdown */
+.res-items{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;}
+.ri-title{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;margin-bottom:1rem;}
+.item-bars{display:flex;flex-direction:column;gap:.7rem;}
+.ib-row{display:flex;align-items:center;gap:.8rem;}
+.ib-emoji{font-size:1rem;width:22px;text-align:center;}
+.ib-name{font-size:.75rem;width:90px;flex-shrink:0;}
+.ib-bg{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.ib-fill{height:100%;border-radius:4px;transition:width 1.5s cubic-bezier(.34,1.56,.64,1);}
+.ib-num{font-size:.72rem;color:var(--muted);width:36px;text-align:right;flex-shrink:0;}
+
+/* ═══ ALGORITHM ═══ */
+.algo-bg{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.algo-layout{display:grid;grid-template-columns:1fr 1fr;gap:3rem;margin-top:3rem;}
+.pipeline-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+.pb-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;margin-bottom:1.5rem;}
+.pipe-steps{position:relative;}
+.pipe-steps::before{content:'';position:absolute;left:17px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--accent),var(--blue),var(--purple));opacity:.2;}
+.pipe-step{display:flex;gap:1rem;padding:1rem 0;align-items:flex-start;}
+.ps-num{width:36px;height:36px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;position:relative;z-index:1;border:1px solid var(--border);}
+.ps-num.a{background:var(--accent-dim);color:var(--accent);border-color:rgba(0,245,196,.3);}
+.ps-num.b{background:var(--blue-dim);color:var(--blue);border-color:rgba(56,182,255,.3);}
+.ps-num.c{background:var(--purple-dim);color:var(--purple);border-color:rgba(176,106,255,.3);}
+.ps-num.d{background:var(--orange-dim);color:var(--orange);border-color:rgba(255,122,61,.3);}
+.ps-num.e{background:var(--accent-dim);color:var(--accent);border-color:rgba(0,245,196,.3);}
+.ps-content h4{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;margin-bottom:.3rem;}
+.ps-content p{color:var(--muted);font-size:.77rem;line-height:1.75;}
+.ps-tag{display:inline-block;margin-top:.4rem;font-size:.6rem;padding:.15rem .45rem;border-radius:2px;letter-spacing:.07em;}
+
+/* Decision tree viz */
+.tree-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+.tree-svg-wrap{overflow-x:auto;margin-top:1rem;}
+#treeSvg{min-width:380px;}
+.tree-node{cursor:pointer;}
+.tree-node rect{rx:4;ry:4;stroke-width:1;transition:filter .2s;}
+.tree-node:hover rect{filter:brightness(1.3);}
+.tree-node text{font-family:'DM Mono',monospace;fill:var(--text);font-size:9px;}
+.tree-edge{stroke:var(--border2);stroke-width:1.5;fill:none;}
+
+/* Model comparison */
+.model-comp{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-top:1rem;}
+.mc-title{font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;margin-bottom:1rem;}
+.mc-row{display:grid;grid-template-columns:80px 1fr 60px;gap:.5rem;align-items:center;margin-bottom:.6rem;}
+.mc-name{font-size:.72rem;color:var(--text);}
+.mc-bar-bg{height:7px;background:var(--surface);border-radius:3px;overflow:hidden;}
+.mc-bar-fill{height:100%;border-radius:3px;}
+.mc-pct{font-size:.7rem;text-align:right;}
+
+/* ═══ WEEKLY ═══ */
+.week-layout{margin-top:3rem;}
+.week-tabs{display:flex;gap:.3rem;margin-bottom:1.5rem;}
+.wtab{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:.4rem .8rem;border-radius:3px;cursor:pointer;transition:all .2s;}
+.wtab.active,.wtab:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.heat-grid{display:grid;grid-template-columns:80px repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:1.5rem;}
+.hg-head{background:var(--surface2);padding:.7rem .5rem;font-size:.62rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;text-align:center;}
+.hg-label{background:var(--surface2);padding:.7rem .8rem;font-size:.65rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;}
+.hg-cell{padding:.6rem .4rem;text-align:center;cursor:pointer;transition:filter .2s;position:relative;}
+.hg-cell:hover{filter:brightness(1.3);z-index:2;}
+.hg-val{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;line-height:1;}
+.hg-sub{font-size:.58rem;color:rgba(255,255,255,.4);margin-top:.15rem;}
+
+/* Demand wave chart */
+.wave-chart{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+.wc-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;margin-bottom:1.2rem;}
+#waveCanvas{width:100%;height:140px;border-radius:4px;}
+
+/* ═══ AI CHAT ═══ */
+.chat-section{background:var(--bg);}
+.chat-container{display:grid;grid-template-columns:1fr 400px;gap:1.5rem;margin-top:3rem;height:520px;}
+.chat-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;}
+.chat-header{padding:1rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.6rem;background:var(--surface2);}
+.chat-avatar{width:32px;height:32px;background:var(--accent-dim);border:1px solid rgba(0,245,196,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;}
+.chat-name{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;}
+.chat-status{font-size:.62rem;color:var(--accent);letter-spacing:.08em;}
+.chat-messages{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.8rem;}
+.chat-messages::-webkit-scrollbar{width:3px;}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border);}
+.msg{display:flex;gap:.6rem;max-width:90%;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg-icon{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;margin-top:auto;}
+.msg-icon.ai{background:var(--accent-dim);border:1px solid rgba(0,245,196,.25);}
+.msg-icon.u{background:var(--surface2);border:1px solid var(--border);}
+.msg-bubble{padding:.65rem .9rem;border-radius:6px;font-size:.78rem;line-height:1.7;}
+.msg.ai .msg-bubble{background:var(--surface2);border:1px solid var(--border);color:var(--text);}
+.msg.user .msg-bubble{background:var(--accent-dim);border:1px solid rgba(0,245,196,.25);color:var(--accent);}
+.msg-time{font-size:.6rem;color:var(--muted);margin-top:.2rem;text-align:right;}
+.typing{display:flex;gap:.3rem;align-items:center;padding:.4rem 0;}
+.typing-dot{width:5px;height:5px;background:var(--muted);border-radius:50%;animation:typingAnim 1.2s infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes typingAnim{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-5px);}}
+.chat-input-row{padding:.8rem 1rem;border-top:1px solid var(--border);display:flex;gap:.6rem;background:var(--surface2);}
+.chat-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:.6rem .85rem;color:var(--text);font-family:'DM Mono',monospace;font-size:.78rem;outline:none;transition:border-color .2s;}
+.chat-input:focus{border-color:var(--accent);}
+.send-btn{background:var(--accent);color:#000;border:none;border-radius:3px;padding:.6rem 1rem;font-family:'DM Mono',monospace;font-size:.75rem;font-weight:500;cursor:pointer;transition:opacity .2s;}
+.send-btn:hover{opacity:.8;}
+.quick-questions{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;display:flex;flex-direction:column;gap:.5rem;}
+.qq-title{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;margin-bottom:.5rem;}
+.qq-btn{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:.55rem .85rem;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;text-align:left;cursor:pointer;transition:all .2s;line-height:1.5;}
+.qq-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.chat-note{font-size:.65rem;color:var(--muted);margin-top:.8rem;line-height:1.6;padding:.6rem;background:var(--surface2);border-radius:3px;border-left:2px solid var(--border);}
+
+/* ═══ FOOTER ═══ */
+footer{background:var(--surface);border-top:1px solid var(--border);padding:3.5rem 2.5rem 2rem;}
+.ft-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2.5rem;margin-bottom:2.5rem;}
+.ft-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;margin-bottom:.7rem;}
+.ft-logo span{color:var(--accent);}
+.ft-desc{color:var(--muted);font-size:.75rem;line-height:1.85;max-width:260px;}
+.ft-col h4{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.9rem;}
+.ft-col a{display:block;color:var(--muted);font-size:.75rem;text-decoration:none;margin-bottom:.45rem;transition:color .2s;}
+.ft-col a:hover{color:var(--accent);}
+.ft-bottom{display:flex;justify-content:space-between;padding-top:1.8rem;border-top:1px solid var(--border);}
+.ft-copy{color:var(--muted2);font-size:.68rem;}
+.ft-tag{color:var(--muted2);font-size:.68rem;font-family:'Playfair Display',serif;font-style:italic;}
+
+/* ═══ SCROLL REVEAL ═══ */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s,transform .7s;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes slideUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideLeft{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:translateX(0);}}
+
+/* ═══ LOADING OVERLAY ═══ */
+#loader{position:fixed;inset:0;background:var(--bg);z-index:9000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1rem;transition:opacity .5s;}
+#loader.active{display:flex;}
+#loader.gone{opacity:0;pointer-events:none;}
+.loader-logo{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent);}
+.loader-bar-bg{width:200px;height:2px;background:var(--border);border-radius:1px;overflow:hidden;}
+.loader-bar-fill{height:100%;background:var(--accent);border-radius:1px;width:0;transition:width .05s;}
+.loader-text{font-size:.65rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;}
+
+/* ═══ TOAST ═══ */
+#toast{position:fixed;bottom:2rem;right:2rem;background:var(--surface2);border:1px solid var(--accent);border-radius:4px;padding:.75rem 1.2rem;font-size:.78rem;color:var(--accent);z-index:800;transform:translateY(20px);opacity:0;transition:all .3s;pointer-events:none;}
+#toast.show{transform:translateY(0);opacity:1;}
+
+@media(max-width:1000px){
+  .hero{grid-template-columns:1fr;} .terminal{display:none;}
+  .rtd-grid,.predictor-wrap,.algo-layout,.chat-container{grid-template-columns:1fr;}
+  .ft-grid{grid-template-columns:1fr 1fr;}
+  section{padding:3.5rem 1.5rem;}
+  nav{padding:1rem 1.5rem;}
+  .nav-center{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- GOOGLE LOGIN SCREEN -->
+<div id="loginScreen">
+  <canvas id="loginCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.4;"></canvas>
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <div class="login-logo-icon">IQ</div>
+      <div class="login-logo-text">Canteen<span>IQ</span> Pro</div>
+    </div>
+    <div class="login-h">Welcome back</div>
+    <div class="login-sub">Sign in to access your smart canteen demand forecasting dashboard</div>
+
+    <button class="google-btn" onclick="doGoogleLogin()">
+      <svg class="google-icon" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Continue with Google
+    </button>
+
+    <div class="login-divider">or</div>
+    <button class="guest-btn" onclick="doGuestLogin()">Continue as Guest →</button>
+
+    <div class="login-features">
+      <div class="lf-item"><div class="lf-dot"></div>AI demand forecasting</div>
+      <div class="lf-item"><div class="lf-dot"></div>94.2% accuracy</div>
+      <div class="lf-item"><div class="lf-dot"></div>37% waste reduction</div>
+      <div class="lf-item"><div class="lf-dot"></div>Real-time analytics</div>
+      <div class="lf-item"><div class="lf-dot"></div>22+ food items</div>
+      <div class="lf-item"><div class="lf-dot"></div>AI chat assistant</div>
+    </div>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">CanteenIQ</div>
+  <div class="loader-bar-bg"><div class="loader-bar-fill" id="loaderBar"></div></div>
+  <div class="loader-text" id="loaderText">Initializing models...</div>
+</div>
+
+<div id="cur"></div><div id="cur2"></div>
+<canvas id="bgCanvas"></canvas>
+<div id="toast"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo"><div class="logo-icon">IQ</div>Canteen<span>IQ</span> <span style="font-size:.65rem;color:var(--muted);font-weight:400;letter-spacing:.05em;">Pro</span></div>
+  <div class="nav-center">
+    <button class="nav-btn active" id="nb-dashboard" onclick="navGo('#dashboard',this)">Dashboard</button>
+    <button class="nav-btn" id="nb-predictor" onclick="navGo('#predictor',this)">Predictor</button>
+    <button class="nav-btn" id="nb-algorithm" onclick="navGo('#algorithm',this)">Algorithm</button>
+    <button class="nav-btn" id="nb-weekly" onclick="navGo('#weekly',this)">Weekly</button>
+    <button class="nav-btn" id="nb-aichat" onclick="navGo('#aichat',this)">AI Chat</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-indicator"><div class="live-dot"></div>Live Feed</div>
+    <button class="nav-cta" onclick="navGo('#predictor',null)">Run Prediction</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="page">
+<section class="hero">
+  <div>
+    <div class="hero-label"><span style="width:6px;height:6px;background:var(--accent);border-radius:50%;animation:livePulse 1.5s infinite"></span>AI-Powered · Real-Time · Adaptive</div>
+    <h1>Predict demand.<br>Eliminate <span class="italic">waste.</span><br>Feed smarter.</h1>
+    <p class="hero-sub">CanteenIQ Pro uses an ensemble of XGBoost + LSTM models trained on 18 months of data, live weather signals, and event calendars to forecast food demand with 94.2% accuracy.</p>
+    <div class="hero-btns">
+      <button class="btn-p" onclick="navGo('#predictor',null)">⚡ Run Prediction</button>
+      <button class="btn-s" onclick="navGo('#aichat',null)">🤖 Ask AI Assistant</button>
+    </div>
+    <div class="hero-kpis">
+      <div><div class="kpi-v" id="heroK1">0%</div><div class="kpi-l">Accuracy</div></div>
+      <div><div class="kpi-v" style="color:var(--orange)" id="heroK2">0%</div><div class="kpi-l">Waste Reduced</div></div>
+      <div><div class="kpi-v" style="color:var(--blue)" id="heroK3">0</div><div class="kpi-l">Data Points</div></div>
+      <div><div class="kpi-v" style="color:var(--purple)" id="heroK4">0</div><div class="kpi-l">Items Tracked</div></div>
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="term-bar">
+      <div class="term-dot" style="background:#ff5f57"></div>
+      <div class="term-dot" style="background:#ffbd2e"></div>
+      <div class="term-dot" style="background:#28c840"></div>
+      <div class="term-title">canteeniq — prediction engine v2.4</div>
+      <div style="font-size:.6rem;color:var(--accent);display:flex;align-items:center;gap:.3rem;margin-left:auto;"><span style="width:5px;height:5px;background:var(--accent);border-radius:50%;display:inline-block;animation:livePulse 1.5s infinite"></span>LIVE</div>
+    </div>
+    <div class="term-body" id="termBody"></div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="rtd-bg" id="dashboard">
+  <div class="sec-tag">Real-Time Dashboard</div>
+  <h2>Live Demand <span class="it">Intelligence</span></h2>
+  <p class="sec-desc">Monitor actual vs predicted demand across all meal periods with live updates every 30 seconds.</p>
+
+  <div class="rtd-grid reveal">
+    <div>
+      <div class="chart-box">
+        <div class="chart-hdr">
+          <div class="chart-title">Demand Trend — Past 14 Days</div>
+          <div class="chart-controls">
+            <button class="cc-btn active" onclick="switchChart(this,'all')">All</button>
+            <button class="cc-btn" onclick="switchChart(this,'lunch')">Lunch</button>
+            <button class="cc-btn" onclick="switchChart(this,'dinner')">Dinner</button>
+          </div>
+        </div>
+        <svg id="svgChart" viewBox="0 0 560 200">
+          <defs>
+            <linearGradient id="gradBlue" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#38b6ff" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#38b6ff" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gradGreen" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#00f5c4" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#00f5c4" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g id="svgGridLines"></g>
+          <g id="svgAxisLabels"></g>
+          <path id="areaActual" class="chart-area-actual"/>
+          <path id="areaPred" class="chart-area-pred"/>
+          <path id="lineActual" class="chart-line-actual"/>
+          <path id="linePred" class="chart-line-pred"/>
+          <g id="svgDots"></g>
+        </svg>
+        <div style="display:flex;gap:1.5rem;margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:.4rem;font-size:.65rem;color:var(--muted)"><div style="width:16px;height:2px;background:var(--blue)"></div>Actual</div>
+          <div style="display:flex;align-items:center;gap:.4rem;font-size:.65rem;color:var(--muted)"><div style="width:16px;height:2px;background:var(--accent);border-top:2px dashed var(--accent)"></div>Predicted</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-cards">
+      <div class="side-card">
+        <div class="sc-top">
+          <div class="sc-label">Today's Total</div>
+          <div class="sc-badge" style="background:var(--accent-dim);color:var(--accent)">+8.3%</div>
+        </div>
+        <div class="sc-num green" id="todayTotal">847</div>
+        <div class="sc-change" style="color:var(--muted)">servings across all meals</div>
+        <canvas class="sc-spark" id="spark1"></canvas>
+      </div>
+      <div class="side-card">
+        <div class="sc-top">
+          <div class="sc-label">Waste Risk</div>
+          <div class="sc-badge" style="background:var(--orange-dim);color:var(--orange)">Low</div>
+        </div>
+        <div class="sc-num orange">12%</div>
+        <div class="sc-change" style="color:var(--muted)">below danger threshold (25%)</div>
+        <canvas class="sc-spark" id="spark2"></canvas>
+      </div>
+      <div class="side-card">
+        <div class="sc-top">
+          <div class="sc-label">7-Day Accuracy</div>
+          <div class="sc-badge" style="background:var(--blue-dim);color:var(--blue)">Excellent</div>
+        </div>
+        <div class="sc-num blue">94.2%</div>
+        <div class="sc-change" style="color:var(--muted)">MAPE: 5.1% this week</div>
+        <canvas class="sc-spark" id="spark3"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="food-table reveal">
+    <div class="ft-head">
+      <div class="ft-hcell">Item</div>
+      <div class="ft-hcell">Predicted</div>
+      <div class="ft-hcell">Actual</div>
+      <div class="ft-hcell">Accuracy</div>
+      <div class="ft-hcell">Demand</div>
+    </div>
+    <div id="foodTableBody"></div>
+  </div>
+</section>
+
+<!-- PREDICTOR -->
+<section id="predictor" style="background:var(--bg)">
+  <div class="sec-tag">Interactive Prediction Engine</div>
+  <h2>Configure &amp; <span class="it">Forecast</span></h2>
+  <p class="sec-desc">Fine-tune every parameter and watch the AI model recalculate demand forecasts in real time.</p>
+
+  <div class="predictor-wrap reveal">
+    <div class="pred-form">
+      <div class="pf-title">⚙️ Model Parameters</div>
+
+      <div class="fg"><label class="fl">Food Item</label>
+        <select class="fc" id="p_item" onchange="liveUpdate()">
+          <option value="Biryani">🍛 Biryani</option>
+          <option value="Dal Rice">🍚 Dal Rice</option>
+          <option value="Pasta">🍝 Pasta</option>
+          <option value="Sandwiches">🥪 Sandwiches</option>
+          <option value="Idli Sambar">🫓 Idli Sambar</option>
+          <option value="Fried Rice">🍳 Fried Rice</option>
+          <option value="Paneer Curry">🧆 Paneer Curry</option>
+          <option value="Noodles">🍜 Noodles</option>
+          <option value="Chole Bhature">🫘 Chole Bhature</option>
+          <option value="Veg Pulao">🍲 Veg Pulao</option>
+          <option value="Samosa">🥟 Samosa</option>
+          <option value="Dosa">🥞 Dosa</option>
+          <option value="Poha">🌾 Poha</option>
+          <option value="Upma">🥣 Upma</option>
+          <option value="Rajma Rice">🫘 Rajma Rice</option>
+          <option value="Pav Bhaji">🍞 Pav Bhaji</option>
+          <option value="Masala Oats">🌿 Masala Oats</option>
+          <option value="Spring Rolls">🌯 Spring Rolls</option>
+          <option value="Veg Burger">🍔 Veg Burger</option>
+          <option value="Fruit Bowl">🍉 Fruit Bowl</option>
+          <option value="Dhokla">🟡 Dhokla</option>
+          <option value="Khichdi">🍛 Khichdi</option>
+        </select>
+      </div>
+
+      <div class="fr">
+        <div class="fg"><label class="fl">Day</label>
+          <select class="fc" id="p_day" onchange="liveUpdate()">
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday" selected>Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+            <option value="Sunday">Sunday</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Meal Time</label>
+          <select class="fc" id="p_meal" onchange="liveUpdate()">
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch" selected>Lunch</option>
+            <option value="Dinner">Dinner</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fg"><label class="fl">Weather</label>
+        <select class="fc" id="p_weather" onchange="liveUpdate()">
+          <option value="Sunny">☀️ Sunny</option>
+          <option value="Cloudy" selected>⛅ Cloudy</option>
+          <option value="Rainy">🌧️ Rainy</option>
+          <option value="Stormy">🌩️ Stormy</option>
+          <option value="VeryHot">🥵 Very Hot (35°C+)</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label class="fl">Expected Footfall</label>
+        <div class="slider-wrap">
+          <div class="range-val"><span>Footfall: <strong id="footfallVal">320</strong></span><span style="color:var(--muted)">50–700</span></div>
+          <input type="range" min="50" max="700" value="320" id="p_footfall" oninput="document.getElementById('footfallVal').textContent=this.value;liveUpdate()">
+        </div>
+      </div>
+
+      <div class="fg">
+        <label class="fl">Temperature (°C)</label>
+        <div class="slider-wrap">
+          <div class="range-val"><span>Temp: <strong id="tempVal">28</strong>°C</span><span style="color:var(--muted)">15–45°C</span></div>
+          <input type="range" min="15" max="45" value="28" id="p_temp" oninput="document.getElementById('tempVal').textContent=this.value;liveUpdate()">
+        </div>
+      </div>
+
+      <div class="fg">
+        <label class="fl">Special Events</label>
+        <div class="tags-flex">
+          <button class="tag" onclick="toggleTag(this);liveUpdate()">📝 Exam Week</button>
+          <button class="tag on" onclick="toggleTag(this);liveUpdate()">🏆 Sports Day</button>
+          <button class="tag" onclick="toggleTag(this);liveUpdate()">🎉 Freshers Day</button>
+          <button class="tag" onclick="toggleTag(this);liveUpdate()">🎓 Graduation</button>
+          <button class="tag" onclick="toggleTag(this);liveUpdate()">🏖️ Holiday</button>
+        </div>
+      </div>
+
+      <div class="fr">
+        <div class="fg"><label class="fl">Season</label>
+          <select class="fc" id="p_season" onchange="liveUpdate()">
+            <option>Summer</option><option selected>Monsoon</option><option>Winter</option><option>Spring</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Menu Type</label>
+          <select class="fc" id="p_menu" onchange="liveUpdate()">
+            <option>Regular</option><option>Special</option><option>Festival</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="runFullPrediction()">⚡ Generate Full Forecast</button>
+    </div>
+
+    <div class="pred-results">
+      <div class="res-main">
+        <div class="res-top">
+          <div>
+            <div class="res-title">Prediction Output</div>
+            <div style="font-size:.68rem;color:var(--muted);margin-top:.2rem" id="predSubtitle">Configure parameters and run prediction</div>
+          </div>
+          <div class="conf-ring-wrap">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle class="conf-circle-bg" cx="40" cy="40" r="32"/>
+              <circle class="conf-circle" id="confCircle" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/>
+            </svg>
+            <div class="conf-label">
+              <div class="conf-pct" id="confPct">—</div>
+              <div class="conf-sub">conf.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="big-num-row">
+          <div class="big-num" id="bigNum">—</div>
+          <div style="margin-bottom:.5rem"><div class="big-unit">servings</div></div>
+        </div>
+        <div class="big-item" id="bigItem">Awaiting prediction...</div>
+        <div class="range-display" id="rangeDisplay" style="display:none">
+          Range: <span class="low" id="rangeLow">—</span> — <span class="high" id="rangeHigh">—</span> servings (90% CI)
+        </div>
+
+        <div class="gauges" id="gaugeGrid">
+          <div class="gauge-item"><div class="g-label">Day Factor</div><div class="g-bar-bg"><div class="g-bar" id="g1" style="width:0;background:var(--accent)"></div></div><div class="g-val" id="gv1">—</div></div>
+          <div class="gauge-item"><div class="g-label">Meal Time</div><div class="g-bar-bg"><div class="g-bar" id="g2" style="width:0;background:var(--blue)"></div></div><div class="g-val" id="gv2">—</div></div>
+          <div class="gauge-item"><div class="g-label">Weather</div><div class="g-bar-bg"><div class="g-bar" id="g3" style="width:0;background:var(--orange)"></div></div><div class="g-val" id="gv3">—</div></div>
+          <div class="gauge-item"><div class="g-label">Event Boost</div><div class="g-bar-bg"><div class="g-bar" id="g4" style="width:0;background:var(--purple)"></div></div><div class="g-val" id="gv4">—</div></div>
+          <div class="gauge-item"><div class="g-label">Historical</div><div class="g-bar-bg"><div class="g-bar" id="g5" style="width:0;background:var(--accent)"></div></div><div class="g-val" id="gv5">—</div></div>
+          <div class="gauge-item"><div class="g-label">Temp Effect</div><div class="g-bar-bg"><div class="g-bar" id="g6" style="width:0;background:var(--blue)"></div></div><div class="g-val" id="gv6">—</div></div>
+        </div>
+
+        <div class="ai-rec" id="aiRec">
+          <div class="air-lbl">🤖 AI Recommendation</div>
+          <div class="air-text" id="airText">Run a prediction to receive AI-powered preparation guidance.</div>
+        </div>
+      </div>
+
+      <div class="res-time">
+        <div class="rt-title">Hourly Distribution Forecast</div>
+        <div class="timeline" id="hourlyTimeline"></div>
+      </div>
+
+      <div class="res-items">
+        <div class="ri-title">Top Items Breakdown</div>
+        <div class="item-bars" id="itemBarsContainer"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ALGORITHM -->
+<section class="algo-bg" id="algorithm">
+  <div class="sec-tag">Model Architecture</div>
+  <h2>The <span class="it">Algorithm</span> Explained</h2>
+  <p class="sec-desc">A multi-stage ensemble combining gradient boosting with LSTM time-series modeling and Bayesian confidence estimation.</p>
+
+  <div class="algo-layout reveal">
+    <div>
+      <div class="pipeline-box">
+        <div class="pb-title">ML Pipeline</div>
+        <div class="pipe-steps">
+          <div class="pipe-step">
+            <div class="ps-num a">01</div>
+            <div class="ps-content"><h4>Data Ingestion &amp; ETL</h4><p>Historical order records, POS timestamps, weather API streams, and institutional event feeds are normalized into a unified time-indexed feature store updated hourly.</p><span class="ps-tag" style="background:var(--accent-dim);color:var(--accent)">Apache Kafka · PostgreSQL</span></div>
+          </div>
+          <div class="pipe-step">
+            <div class="ps-num b">02</div>
+            <div class="ps-content"><h4>Feature Engineering</h4><p>12 engineered features: day-of-week cyclical encoding, lag-7/lag-14 demand values, rolling 30-day means, weather severity scores, event multipliers, and temperature deviation z-scores.</p><span class="ps-tag" style="background:var(--blue-dim);color:var(--blue)">scikit-learn · Pandas</span></div>
+          </div>
+          <div class="pipe-step">
+            <div class="ps-num c">03</div>
+            <div class="ps-content"><h4>XGBoost + LSTM Ensemble</h4><p>Gradient boosted trees capture feature interactions while an LSTM layer learns sequential demand patterns. Outputs are weighted 60/40 and blended via a meta-learner.</p><span class="ps-tag" style="background:var(--purple-dim);color:var(--purple)">XGBoost · TensorFlow · Python</span></div>
+          </div>
+          <div class="pipe-step">
+            <div class="ps-num d">04</div>
+            <div class="ps-content"><h4>Bayesian Confidence Intervals</h4><p>Monte Carlo dropout during inference generates 500 forward passes, producing calibrated 90% credible intervals for risk-adjusted prep decisions.</p><span class="ps-tag" style="background:var(--orange-dim);color:var(--orange)">PyMC3 · NumPy</span></div>
+          </div>
+          <div class="pipe-step">
+            <div class="ps-num e">05</div>
+            <div class="ps-content"><h4>Continuous Learning Loop</h4><p>Weekly retraining on new actuals with automated hyperparameter search. Model drift detection triggers emergency retraining if MAPE exceeds 12% threshold.</p><span class="ps-tag" style="background:var(--accent-dim);color:var(--accent)">MLflow · Airflow</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="tree-box">
+        <div class="pb-title">Decision Tree Visualization</div>
+        <div class="tree-svg-wrap">
+          <svg id="treeSvg" width="380" height="280" viewBox="0 0 380 280"></svg>
+        </div>
+      </div>
+
+      <div class="model-comp">
+        <div class="mc-title">Model Performance Comparison</div>
+        <div class="mc-row"><div class="mc-name">XGBoost</div><div class="mc-bar-bg"><div class="mc-bar-fill" style="width:94%;background:var(--accent)"></div></div><div class="mc-pct green">94%</div></div>
+        <div class="mc-row"><div class="mc-name">LSTM</div><div class="mc-bar-bg"><div class="mc-bar-fill" style="width:89%;background:var(--blue)"></div></div><div class="mc-pct blue">89%</div></div>
+        <div class="mc-row"><div class="mc-name">Ensemble</div><div class="mc-bar-bg"><div class="mc-bar-fill" style="width:96%;background:var(--purple)"></div></div><div class="mc-pct purple">96%</div></div>
+        <div class="mc-row"><div class="mc-name">ARIMA</div><div class="mc-bar-bg"><div class="mc-bar-fill" style="width:72%;background:var(--orange)"></div></div><div class="mc-pct orange">72%</div></div>
+        <div class="mc-row"><div class="mc-name">Linear Reg.</div><div class="mc-bar-bg"><div class="mc-bar-fill" style="width:61%;background:var(--muted)"></div></div><div class="mc-pct" style="color:var(--muted)">61%</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WEEKLY -->
+<section id="weekly" style="background:var(--bg)">
+  <div class="sec-tag">7-Day Forecast</div>
+  <h2>Weekly Demand <span class="it">Heatmap</span></h2>
+  <p class="sec-desc">Color-coded demand intensity across all meal periods for the week ahead. Darker cells = higher expected demand.</p>
+
+  <div class="week-layout reveal">
+    <div class="week-tabs">
+      <button class="wtab active" onclick="setWeekView(this,'servings')">Servings</button>
+      <button class="wtab" onclick="setWeekView(this,'revenue')">Est. Revenue</button>
+      <button class="wtab" onclick="setWeekView(this,'waste')">Waste Risk</button>
+    </div>
+    <div class="heat-grid" id="heatGrid"></div>
+    <div class="wave-chart">
+      <div class="wc-title">Weekly Demand Wave</div>
+      <canvas id="waveCanvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- AI CHAT -->
+<section class="chat-section" id="aichat">
+  <div class="sec-tag">AI Assistant</div>
+  <h2>Ask <span class="it">CanteenIQ AI</span></h2>
+  <p class="sec-desc">Get instant answers about demand forecasts, waste reduction strategies, and operational insights powered by Claude AI.</p>
+
+  <div class="chat-container reveal">
+    <div class="chat-box">
+      <div class="chat-header">
+        <div class="chat-avatar">🤖</div>
+        <div>
+          <div class="chat-name">CanteenIQ Assistant</div>
+          <div class="chat-status">● Online — Powered by Claude AI</div>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg ai">
+          <div class="msg-icon ai">🤖</div>
+          <div>
+            <div class="msg-bubble">Hello! I'm CanteenIQ's AI assistant. I can help you understand demand forecasts, explain the prediction algorithm, suggest waste reduction strategies, and answer questions about canteen operations. What would you like to know?</div>
+            <div class="msg-time">Just now</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chatInput" placeholder="Ask about forecasts, algorithms, waste reduction..." onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button class="send-btn" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:.8rem;">
+      <div class="quick-questions">
+        <div class="qq-title">💡 Quick Questions</div>
+        <button class="qq-btn" onclick="askQuick(this)">Why is Friday lunch demand higher than other days?</button>
+        <button class="qq-btn" onclick="askQuick(this)">How does weather affect Biryani demand?</button>
+        <button class="qq-btn" onclick="askQuick(this)">What's the optimal prep quantity for exam week?</button>
+        <button class="qq-btn" onclick="askQuick(this)">Explain how the XGBoost model works for this use case</button>
+        <button class="qq-btn" onclick="askQuick(this)">How can we reduce food waste by 40%?</button>
+        <button class="qq-btn" onclick="askQuick(this)">What items should we prioritize on rainy days?</button>
+      </div>
+      <div class="chat-note">
+        💡 The AI assistant uses Claude to generate contextual insights specific to canteen demand forecasting. Responses are based on food demand prediction principles and the CanteenIQ methodology.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-grid">
+    <div><div class="ft-logo">Canteen<span>IQ</span> Pro</div><p class="ft-desc">AI-powered food demand forecasting that eliminates waste, prevents shortages, and makes canteen operations smarter — one meal at a time.</p></div>
+    <div class="ft-col"><h4>Product</h4><a href="#">Dashboard</a><a href="#">Predictor</a><a href="#">Analytics</a><a href="#">Integrations</a><a href="#">Mobile App</a></div>
+    <div class="ft-col"><h4>Technology</h4><a href="#">Algorithm</a><a href="#">Model Docs</a><a href="#">API Reference</a><a href="#">Case Studies</a><a href="#">Research</a></div>
+    <div class="ft-col"><h4>Company</h4><a href="#">About Us</a><a href="#">Careers</a><a href="#">Contact</a><a href="#">Privacy</a><a href="#">Terms</a></div>
+  </div>
+  <div class="ft-bottom">
+    <div class="ft-copy">© 2025 CanteenIQ Pro. All rights reserved.</div>
+    <div class="ft-tag">Built to feed smarter, not harder.</div>
+  </div>
+</footer>
+</div><!-- .page -->
+
+<script>
+// ═══════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════
+const cur=document.getElementById('cur'),cur2=document.getElementById('cur2');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function animR(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;cur2.style.left=rx+'px';cur2.style.top=ry+'px';requestAnimationFrame(animR);})();
+
+// ═══════════════════════════════════════
+// GOOGLE LOGIN
+// ═══════════════════════════════════════
+function initLoginParticles(){
+  const c=document.getElementById('loginCanvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  const pts=Array.from({length:40},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,r:Math.random()*1.5+.5}));
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>c.width)p.vx*=-1;
+      if(p.y<0||p.y>c.height)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,245,196,0.5)';ctx.fill();
+    });
+    pts.forEach((a,i)=>pts.slice(i+1).forEach(b=>{
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<100){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=`rgba(0,245,196,${(1-d/100)*.1})`;ctx.lineWidth=.8;ctx.stroke();}
+    }));
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function doGoogleLogin(){
+  const btn=document.querySelector('.google-btn');
+  btn.textContent='Signing in...';
+  btn.style.opacity='.7';
+  btn.style.pointerEvents='none';
+  setTimeout(()=>enterApp('Google User'),1200);
+}
+function doGuestLogin(){
+  enterApp('Guest');
+}
+function enterApp(user){
+  const ls=document.getElementById('loginScreen');
+  ls.classList.add('gone');
+  setTimeout(()=>{
+    ls.style.display='none';
+    const loader=document.getElementById('loader');
+    loader.classList.add('active');
+    startLoader();
+  },600);
+}
+function startLoader(){
+  const loaderSteps=['Initializing models...','Loading historical data...','Calibrating XGBoost...','Training LSTM layer...','Fetching weather feed...','Building feature store...','Ready!'];
+  let lStep=0;
+  const lBar=document.getElementById('loaderBar'),lText=document.getElementById('loaderText');
+  const lInterval=setInterval(()=>{
+    lStep++;
+    lBar.style.width=(lStep/loaderSteps.length*100)+'%';
+    lText.textContent=loaderSteps[Math.min(lStep,loaderSteps.length-1)];
+    if(lStep>=loaderSteps.length){
+      clearInterval(lInterval);
+      setTimeout(()=>{
+        const loader=document.getElementById('loader');
+        loader.classList.add('gone');
+        setTimeout(()=>{loader.classList.remove('active');},500);
+        startApp();
+      },400);
+    }
+  },300);
+}
+initLoginParticles();
+
+// ═══════════════════════════════════════
+// NAV SCROLL + ACTIVE STATE
+// ═══════════════════════════════════════
+const navSections=['dashboard','predictor','algorithm','weekly','aichat'];
+function navGo(sel,btn){
+  const el=document.querySelector(sel);
+  if(!el)return;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  if(btn){
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+}
+// Scroll spy
+window.addEventListener('scroll',()=>{
+  const scrollY=window.scrollY+120;
+  navSections.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const top=el.offsetTop, h=el.offsetHeight;
+    if(scrollY>=top&&scrollY<top+h){
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      const nb=document.getElementById('nb-'+id);
+      if(nb)nb.classList.add('active');
+    }
+  });
+},{passive:true});
+
+// ═══════════════════════════════════════
+// PARTICLE CANVAS BG
+// ═══════════════════════════════════════
+function initCanvas(){
+  const c=document.getElementById('bgCanvas');
+  const ctx=c.getContext('2d');
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight;});
+  const pts=Array.from({length:60},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5}));
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>c.width)p.vx*=-1;
+      if(p.y<0||p.y>c.height)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,245,196,0.4)';ctx.fill();
+    });
+    pts.forEach((a,i)=>pts.slice(i+1).forEach(b=>{
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<120){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=`rgba(0,245,196,${(1-d/120)*.08})`;ctx.lineWidth=.5;ctx.stroke();}
+    }));
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ═══════════════════════════════════════
+// TERMINAL ANIMATION — RICH VERSION
+// ═══════════════════════════════════════
+function animateTerm(){
+  const body=document.getElementById('termBody');
+  if(!body)return;
+  body.innerHTML='';
+  const steps=[
+    {type:'line',p:'$',pc:'',t:'canteeniq init --mode=realtime --env=production',tc:''},
+    {type:'line',p:'›',pc:'sys',t:'Connecting to data pipeline...',tc:'dim'},
+    {type:'progress',label:'Loading 847,293 records',pct:100,color:'#00f5c4',delay:600},
+    {type:'line',p:'✓',pc:'',t:'Training data loaded — 18 months, 847K records',tc:'ok',delay:700},
+    {type:'line',p:'$',pc:'',t:'model.fit(X_train, y_train, epochs=200)',tc:''},
+    {type:'progress',label:'Training XGBoost + LSTM Ensemble',pct:100,color:'#38b6ff',delay:800},
+    {type:'line',p:'›',pc:'sys',t:'Epoch 200/200 — loss: 0.0043 — val_loss: 0.0051',tc:'hi'},
+    {type:'stats'},
+    {type:'line',p:'$',pc:'',t:'predict(day="Thursday", meal="Lunch", events=["sports_day"])',tc:''},
+    {type:'progress',label:'Running Monte Carlo inference (500 passes)',pct:100,color:'
